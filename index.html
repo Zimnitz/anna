@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ed8eb1">
+  <meta name="apple-mobile-web-app-title" content="English Adventure">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <title>English Adventure – Vokabeltrainer</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #392332;
+      --muted: #715767;
+      --pink: #a72c61;
+      --pink-light: #ffe4ee;
+      --border: #edcfdb;
+      --surface: #fff8fb;
+      --shadow: 0 12px 36px #78274e24;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background: linear-gradient(150deg, #eb82aa, #f5adc6 52%, #ffdee9);
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      position: relative;
+      width: min(100%, 640px);
+      margin-inline: auto;
+      padding: 1rem 1rem 2rem;
+    }
+
+    .flowers { position: fixed; inset: 0; pointer-events: none; }
+    .flowers span { position: absolute; opacity: .65; font-size: 2.2rem; }
+    .flowers span:nth-child(1) { top: 5%; left: 3%; }
+    .flowers span:nth-child(2) { top: 22%; right: 4%; }
+    .flowers span:nth-child(3) { bottom: 26%; left: 5%; font-size: 1.5rem; }
+    .flowers span:nth-child(4) { bottom: 8%; right: 5%; }
+
+    header { display: flex; align-items: center; gap: .8rem; padding: .4rem .2rem 1rem; }
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 3rem;
+      height: 3rem;
+      flex: 0 0 auto;
+      border-radius: 1rem;
+      background: #ffffff88;
+      font-size: 1.6rem;
+    }
+
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.3rem, 5vw, 1.8rem); line-height: 1.15; }
+    h2 { font-size: 1.05rem; }
+    .small { font-size: .86rem; color: var(--muted); }
+
+    .panel {
+      margin-bottom: .8rem;
+      padding: 1rem;
+      border: 1px solid #fff;
+      border-radius: 1.3rem;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    details > summary { cursor: pointer; color: var(--pink); font-weight: 750; }
+    details[open] > summary { margin-bottom: .85rem; }
+
+    fieldset { min-width: 0; padding: 0; margin: 0 0 .8rem; border: 0; }
+    legend { padding: 0; margin-bottom: .4rem; font-weight: 700; }
+    .grid, .actions, .stats { display: grid; gap: .5rem; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .actions { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .8rem; }
+
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      min-height: 3rem;
+      padding: .45rem .6rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      background: var(--surface);
+      font-size: .85rem;
+      cursor: pointer;
+    }
+    .choice:has(input:checked) { background: var(--pink-light); border-color: #cb7298; }
+    .choice input { flex: 0 0 auto; margin: 0; accent-color: var(--pink); }
+    .choice strong { display: block; }
+
+    button, input { font: inherit; }
+    button {
+      min-height: 2.75rem;
+      padding: .5rem .7rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      color: var(--pink);
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .55; cursor: default; }
+    button.primary {
+      width: 100%;
+      min-height: 3rem;
+      border: 0;
+      color: white;
+      background: linear-gradient(135deg, #bd3c73, #942451);
+    }
+    button.danger { color: #98293d; background: #fff0f3; }
+    :focus-visible { outline: 3px solid #862a70; outline-offset: 3px; }
+
+    .quiz { padding: clamp(1rem, 5vw, 1.8rem); }
+    .badges { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .pill {
+      display: inline-block;
+      padding: .22rem .65rem;
+      border-radius: 999px;
+      background: var(--pink-light);
+      color: var(--pink);
+      font-size: .8rem;
+      font-weight: 750;
+    }
+    .pill.unit { background: #fff1b7; color: #694e00; }
+
+    progress { width: 100%; height: .65rem; accent-color: var(--pink); }
+    .prompt { text-align: center; margin: 1rem 0; }
+    #question {
+      margin: .35rem 0;
+      font-size: clamp(1.6rem, 6vw, 2.7rem);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    #answer {
+      width: 100%;
+      min-height: 3.1rem;
+      padding: .65rem .8rem;
+      border: 2px solid var(--border);
+      border-radius: .9rem;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+
+    .gap { margin-top: .65rem; }
+    #feedback:empty { margin: 0; padding: 0; }
+    #feedback:not(:empty) {
+      margin-top: .65rem;
+      padding: .6rem .75rem;
+      border-radius: .8rem;
+      overflow-wrap: anywhere;
+    }
+    .good { color: #125839; background: #dcf7e8; }
+    .wrong { color: #85263c; background: #ffe6ec; }
+    .info { color: #644b00; background: #fff3c5; }
+
+    .stat {
+      min-width: 0;
+      padding: .65rem .25rem;
+      background: #fff;
+      border-radius: 1rem;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .stat strong { display: block; font-size: 1.25rem; }
+    .stat small { display: block; color: var(--muted); line-height: 1.25; }
+
+    .awards {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 7rem;
+      gap: .5rem;
+      padding: .3rem .1rem .55rem;
+      overflow-x: auto;
+    }
+    .award {
+      padding: .6rem .4rem;
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      background: var(--surface);
+      text-align: center;
+      font-size: .8rem;
+    }
+    .award.unlocked { background: #fff2b9; border-color: #e3c255; }
+    .award span { display: block; font-size: 1.5rem; }
+    #reviewList { padding-left: 1.35rem; overflow-wrap: anywhere; }
+    #reviewList li + li { margin-top: .5rem; }
+    footer { padding-inline: .2rem; text-align: center; }
+
+    @media (max-width: 360px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="flowers" aria-hidden="true">
+    <span>🌼</span><span>🌼</span><span>🌼</span><span>🌼</span>
+  </div>
+
+  <main>
+    <header>
+      <div class="brand-icon" aria-hidden="true">🌼</div>
+      <div>
+        <h1 lang="en">English Adventure</h1>
+        <p class="small">Dein Englisch-Vokabeltrainer · A2 bis leichtes B1</p>
+      </div>
+    </header>
+
+    <noscript>
+      <p class="panel">Damit der Trainer funktioniert, muss JavaScript aktiviert sein.</p>
+    </noscript>
+
+    <p class="panel wrong" id="dataError" role="alert" hidden>
+      Die Vokabelliste konnte nicht geladen werden.
+      Prüfe, ob <code>vokabeln.js</code> neben <code>index.html</code> liegt
+      und den vollständigen <code>const source</code>-Block enthält.
+    </p>
+
+    <div id="trainer" hidden>
+      <details class="panel" id="selection">
+        <summary>📚 Lernbereich auswählen</summary>
+        <fieldset>
+          <legend>Lernmodus</legend>
+          <div class="grid">
+            <label class="choice">
+              <input type="radio" name="mode" value="units"> Ausgewählte Units
+            </label>
+            <label class="choice">
+              <input type="radio" name="mode" value="review"> Fehler &amp; Hilfen üben
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="unitChoices">
+          <legend>Units auswählen</legend>
+          <div class="actions">
+            <button type="button" id="selectAll">Alle auswählen</button>
+            <button type="button" id="selectNone">Auswahl aufheben</button>
+          </div>
+          <div class="grid gap" id="unitGrid"></div>
+        </fieldset>
+
+        <p class="small" id="selectionInfo" role="status"></p>
+        <button class="primary gap" type="button" id="start">Neue Runde starten</button>
+      </details>
+
+      <section class="panel quiz" id="quiz" aria-label="Lernkarte" hidden>
+        <div class="badges">
+          <span class="pill" id="counter"></span>
+          <span class="pill unit" id="unitLabel"></span>
+        </div>
+        <progress id="roundProgress" aria-label="Bearbeitete Aufgaben"></progress>
+
+        <div class="prompt">
+          <p class="small">Wie heißt das auf Englisch?</p>
+          <h2 id="question" tabindex="-1"></h2>
+        </div>
+
+        <form id="answerForm" novalidate>
+          <label for="answer">Deine englische Übersetzung</label>
+          <input id="answer" type="text" lang="en"
+                 autocomplete="off" autocorrect="off" autocapitalize="off"
+                 spellcheck="false" enterkeyhint="go" maxlength="150"
+                 aria-describedby="question" placeholder="Antwort eintippen …">
+
+          <p id="feedback" role="status" aria-atomic="true"></p>
+          <button class="primary gap" id="check" type="submit">Antwort prüfen</button>
+        </form>
+
+        <div class="actions gap">
+          <button type="button" id="hint">💡 Tipp</button>
+          <button type="button" id="solution">👀 Lösung zeigen</button>
+          <button type="button" id="skip">↪ Überspringen</button>
+        </div>
+      </section>
+
+      <section class="panel quiz" id="summary" hidden>
+        <h2 id="summaryTitle" tabindex="-1"></h2>
+        <p class="gap" id="summaryText"></p>
+        <div class="actions gap">
+          <button type="button" id="roundReview">Aufgaben dieser Runde wiederholen</button>
+          <button type="button" id="choose">Lernbereich auswählen</button>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Gesamter Lernstand">
+        <div class="stat">⭐ <strong id="correct">0</strong><small>Direkt richtig</small></div>
+        <div class="stat">🔥 <strong id="streak">0</strong><small>Aktuelle Serie</small></div>
+        <div class="stat">🏅 <strong id="best">0</strong><small>Beste Serie</small></div>
+      </section>
+
+      <section class="panel" aria-labelledby="awardsTitle">
+        <h2 id="awardsTitle">🌼 Meine Auszeichnungen</h2>
+        <p class="small gap" id="awardGoal"></p>
+        <progress id="awardProgress" aria-label="Fortschritt bis zur nächsten Auszeichnung"></progress>
+        <div class="awards" id="awards"></div>
+      </section>
+
+      <details class="panel">
+        <summary>📝 Fehlerliste &amp; Statistik</summary>
+        <p id="reviewStats"></p>
+        <p class="small gap">
+          Falsche Antworten, Tipps, gezeigte Lösungen und übersprungene Aufgaben
+          landen hier. Eine Aufgabe verschwindet aus der Liste, sobald du sie
+          beim ersten Versuch ohne Hilfe richtig beantwortest.
+        </p>
+        <ul id="reviewList"></ul>
+        <button class="danger" type="button" id="clearLog">Fehlerliste und Fehlversuche löschen</button>
+      </details>
+
+      <details class="panel">
+        <summary>⚙️ Einstellungen</summary>
+        <button class="danger" type="button" id="reset">Gesamten Lernstand zurücksetzen</button>
+      </details>
+
+      <footer class="small" id="storageNote"></footer>
+    </div>
+  </main>
+
+  <script src="./vokabeln.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+
+      if (typeof source !== "string" || !source.trim()) {
+        $("dataError").hidden = false;
+        return;
+      }
+
+      const units = source.trim().split(/\n\s*\n/).map((block, u) => {
+        const [title, ...lines] = block.split("\n").map(line => line.trim());
+        return {
+          title,
+          cards: lines.map((line, i) => {
+            const [de, ...answers] = line.split("|");
+            return {
+              id: `${u + 1}-${i + 1}`,
+              unit: u,
+              de: de.replace(/^\*/, ""),
+              verb: de.startsWith("*"),
+              answers
+            };
+          })
+        };
+      });
+
+      const cards = units.flatMap(unit => unit.cards);
+
+      if (!cards.length || cards.some(card => !card.de || !card.answers[0])) {
+        $("dataError").hidden = false;
+        return;
+      }
+
+      const medals = [
+        [10, "🌱", "English Starter"],
+        [25, "🥉", "Bronze Explorer"],
+        [50, "🥈", "Silver Speaker"],
+        [100, "🥇", "Golden Learner"],
+        [200, "🏆", "Vocabulary Pro"],
+        [350, "💎", "English Diamond"],
+        [500, "👑", "English Champion"]
+      ];
+
+      const storageKey = "english-adventure-10x20-v1";
+      const defaults = () => ({
+        selected: [0],
+        mode: "units",
+        correct: 0,
+        streak: 0,
+        best: 0,
+        log: {}
+      });
+      const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+
+      function load() {
+        const base = defaults();
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey));
+          if (!saved || typeof saved !== "object") return base;
+          const selected = Array.isArray(saved.selected)
+            ? [...new Set(saved.selected.filter(i => Number.isInteger(i) && i >= 0 && i < units.length))]
+            : base.selected;
+          const log = {};
+          for (const card of cards) {
+            const entry = saved.log?.[card.id];
+            if (entry && typeof entry === "object") {
+              log[card.id] = {
+                wrong: count(entry.wrong),
+                last: typeof entry.last === "string" ? entry.last.slice(0, 150) : "",
+                review: entry.review === true
+              };
+            }
+          }
+          return {
+            selected,
+            log,
+            mode: saved.mode === "review" ? "review" : "units",
+            correct: count(saved.correct),
+            streak: count(saved.streak),
+            best: Math.max(count(saved.best), count(saved.streak))
+          };
+        } catch {
+          return base;
+        }
+      }
+
+      let state = load();
+      let queue = [];
+      let index = 0;
+      let roundCorrect = 0;
+      let retry = new Set();
+      let helped = false;
+      let resolved = false;
+      const answer = $("answer");
+
+      function save() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(state));
+          $("storageNote").textContent =
+            "Auswahl, Lernstand und Fehlerliste bleiben in diesem Browser gespeichert. Beim Öffnen beginnt eine neue Runde.";
+        } catch {
+          $("storageNote").textContent =
+            "Lokale Speicherung ist nicht verfügbar. Dein Lernstand gilt nur, solange diese Seite geöffnet ist.";
+        }
+      }
+
+      const contractions = {
+        "i'm": "i am", "i'd": "i would", "i'll": "i will", "i've": "i have",
+        "it's": "it is", "that's": "that is", "don't": "do not",
+        "haven't": "have not", "doesn't": "does not", "can't": "cannot"
+      };
+
+      function normalize(value) {
+        return value.normalize("NFC").toLowerCase()
+          .replace(/[’‘ʼ]/g, "'")
+          .replace(/\b[a-z]+'[a-z]+\b/g, word => contractions[word] ?? word)
+          .replace(/[.,!?;:…–—-]/g, " ")
+          .replace(/\s+/g, " ").trim();
+      }
+
+      function matchAnswer(card, typed) {
+        let value = typed;
+        if (card.verb) value = value.replace(/^to /, "");
+        if (/^(der|die|das) /.test(card.de)) value = value.replace(/^the /, "");
+        return card.answers.find(option => normalize(option) === value);
+      }
+
+      function pending() {
+        return cards.filter(card => state.log[card.id]?.review);
+      }
+
+      function pool() {
+        return state.mode === "review"
+          ? pending()
+          : cards.filter(card => state.selected.includes(card.unit));
+      }
+
+      const unitInputs = units.map((unit, i) => {
+        const label = document.createElement("label");
+        label.className = "choice";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        const name = document.createElement("span");
+        const number = document.createElement("strong");
+        number.textContent = `Unit ${i + 1}`;
+        name.append(number, unit.title);
+        label.append(checkbox, name);
+
+        checkbox.addEventListener("change", () => {
+          changeSelection(unitInputs.flatMap((input, i) => input.checked ? [i] : []));
+        });
+
+        $("unitGrid").append(label);
+        return checkbox;
+      });
+
+      function renderSelection() {
+        for (const radio of document.querySelectorAll('input[name="mode"]')) {
+          radio.checked = radio.value === state.mode;
+        }
+        $("unitChoices").hidden = state.mode === "review";
+        unitInputs.forEach((input, i) => { input.checked = state.selected.includes(i); });
+        const size = pool().length;
+        $("selectionInfo").textContent = state.mode === "review"
+          ? (size ? `${size} zum Wiederholen vorgemerkt.` : "Die Fehlerliste ist leer.")
+          : (size ? `${state.selected.length} von ${units.length} Units · ${size} Aufgaben`
+                  : "Wähle mindestens eine Unit aus.");
+        $("start").disabled = size === 0;
+      }
+
+      function changeSelection(selected) {
+        state.selected = selected;
+        save();
+        renderSelection();
+      }
+
+      function renderStats() {
+        $("correct").textContent = state.correct;
+        $("streak").textContent = state.streak;
+        $("best").textContent = state.best;
+
+        const next = medals.find(([goal]) => state.correct < goal);
+        const progress = $("awardProgress");
+        progress.max = next ? next[0] : medals[medals.length - 1][0];
+        progress.value = Math.min(state.correct, progress.max);
+        $("awardGoal").textContent = next
+          ? `Nächstes Ziel: ${next[2]} · ${state.correct} von ${next[0]} direkt richtig`
+          : "Alle Auszeichnungen erreicht! 🎉";
+
+        $("awards").replaceChildren();
+        for (const [goal, icon, title] of medals) {
+          const item = document.createElement("div");
+          const unlocked = state.correct >= goal;
+          item.className = unlocked ? "award unlocked" : "award";
+          const picture = document.createElement("span");
+          picture.textContent = unlocked ? icon : "🔒";
+          picture.setAttribute("aria-hidden", "true");
+          const name = document.createElement("strong");
+          name.lang = "en";
+          name.textContent = title;
+          item.append(
+            picture, name, document.createElement("br"),
+            `${goal} Richtige · ${unlocked ? "erreicht" : "offen"}`
+          );
+          $("awards").append(item);
+        }
+
+        const entries = pending().sort((a, b) => state.log[b.id].wrong - state.log[a.id].wrong);
+        const totalWrong = Object.values(state.log).reduce((sum, entry) => sum + entry.wrong, 0);
+        $("reviewStats").textContent = `${entries.length} zum Üben · ${totalWrong} Fehlversuche insgesamt`;
+        $("reviewList").hidden = entries.length === 0;
+        $("reviewList").replaceChildren();
+
+        for (const card of entries) {
+          const entry = state.log[card.id];
+          const li = document.createElement("li");
+          const de = document.createElement("strong");
+          de.textContent = card.de;
+          const en = document.createElement("span");
+          en.lang = "en";
+          en.textContent = card.answers[0];
+          li.append(de, " → ", en,
+            entry.wrong ? ` · ${entry.wrong}× falsch` : " · Hilfe genutzt oder übersprungen");
+
+          if (entry.last) {
+            const last = document.createElement("div");
+            last.className = "small";
+            last.textContent = `Letzte falsche Eingabe: „${entry.last}“`;
+            li.append(last);
+          }
+          $("reviewList").append(li);
+        }
+
+        $("clearLog").disabled = !entries.length && !totalWrong;
+        renderSelection();
+      }
+
+      function startRound(list = pool(), focus = true) {
+        queue = [...list];
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+        index = 0;
+        roundCorrect = 0;
+        retry = new Set();
+
+        if (!queue.length) {
+          showSummary(focus);
+          return;
+        }
+        $("selection").open = false;
+        $("summary").hidden = true;
+        $("quiz").hidden = false;
+        showCard(focus);
+      }
+
+      function showCard(focus) {
+        const card = queue[index];
+        helped = false;
+        resolved = false;
+        $("counter").textContent = `Aufgabe ${index + 1} von ${queue.length}`;
+        $("unitLabel").textContent = `Unit ${card.unit + 1} · ${units[card.unit].title}`;
+        $("question").textContent = card.de;
+        $("roundProgress").max = queue.length;
+        $("roundProgress").value = index;
+        answer.value = "";
+        answer.readOnly = false;
+        answer.removeAttribute("aria-invalid");
+        $("feedback").replaceChildren();
+        $("feedback").className = "";
+        $("check").textContent = "Antwort prüfen";
+        for (const id of ["hint", "solution", "skip"]) $(id).disabled = false;
+
+        if (focus) {
+          if (matchMedia("(pointer: fine)").matches) answer.focus();
+          else $("question").focus();
+        }
+      }
+
+      function showSummary(focus = true) {
+        $("quiz").hidden = true;
+        $("summary").hidden = false;
+        const empty = queue.length === 0;
+        $("summaryTitle").textContent = empty ? "Bereit zum Lernen?" : "🌼 Runde abgeschlossen!";
+        $("summaryText").textContent = empty
+          ? "Wähle einen Lernbereich aus und starte eine neue Runde."
+          : `${roundCorrect} von ${queue.length} beim ersten Versuch ohne Hilfe richtig. `
+            + (retry.size ? `${retry.size} für diese Runde zum Wiederholen.` : "Alles direkt richtig!");
+        $("roundReview").hidden = !retry.size;
+        if (focus) $("summaryTitle").focus();
+      }
+
+      function showFeedback(type, message, english = "", extra = "") {
+        const feedback = $("feedback");
+        feedback.className = type;
+        feedback.textContent = message;
+        if (english) {
+          const text = document.createElement("strong");
+          text.lang = "en";
+          text.textContent = english;
+          feedback.append(" ", text);
+        }
+        if (extra) feedback.append(" " + extra);
+      }
+
+      function markForReview(wrongAnswer) {
+        const card = queue[index];
+        helped = true;
+        retry.add(card.id);
+        state.streak = 0;
+        const entry = state.log[card.id] ?? { wrong: 0, last: "", review: true };
+        entry.review = true;
+
+        if (wrongAnswer !== undefined) {
+          entry.wrong++;
+          entry.last = wrongAnswer;
+        }
+        state.log[card.id] = entry;
+        save();
+        renderStats();
+      }
+
+      function finishCard() {
+        resolved = true;
+        answer.readOnly = true;
+        answer.removeAttribute("aria-invalid");
+        $("roundProgress").value = index + 1;
+        $("check").textContent = index + 1 === queue.length ? "Ergebnis anzeigen" : "Weiter";
+        for (const id of ["hint", "solution", "skip"]) $(id).disabled = true;
+        $("check").focus({ preventScroll: true });
+      }
+
+      $("answerForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const card = queue[index];
+        if (!card) return;
+
+        if (resolved) {
+          index++;
+          if (index < queue.length) showCard(true);
+          else showSummary();
+          return;
+        }
+
+        const typed = normalize(answer.value);
+        if (!typed) {
+          showFeedback("info", "Tippe zuerst eine englische Antwort ein.");
+          answer.focus();
+          return;
+        }
+
+        const match = matchAnswer(card, typed);
+        if (!match) {
+          markForReview(answer.value.trim());
+          answer.setAttribute("aria-invalid", "true");
+          showFeedback("wrong", "Diese Antwort ist nicht hinterlegt. Versuch es noch einmal oder nimm einen Tipp.");
+          answer.focus();
+          return;
+        }
+
+        let reward = "";
+        if (!helped) {
+          roundCorrect++;
+          state.correct++;
+          state.streak++;
+          state.best = Math.max(state.best, state.streak);
+          if (state.log[card.id]) state.log[card.id].review = false;
+          const medal = medals.find(([goal]) => goal === state.correct);
+          if (medal) reward = `🎉 Neue Auszeichnung: ${medal[2]}!`;
+        }
+        showFeedback("good", helped ? "Jetzt stimmt’s!" : "Richtig!", match, reward);
+        save();
+        renderStats();
+        finishCard();
+      });
+
+      answer.addEventListener("input", () => answer.removeAttribute("aria-invalid"));
+
+      $("hint").addEventListener("click", () => {
+        if (resolved || !queue[index]) return;
+        markForReview();
+        const hint = queue[index].answers[0].split(" ")
+          .map(word => word.length <= 1 ? word : `${word[0]}…`).join(" ");
+        showFeedback("info", "Anfangsbuchstaben der Musterlösung:", hint);
+        $("hint").disabled = true;
+        if (matchMedia("(pointer: fine)").matches) answer.focus();
+      });
+
+      function reveal(skipped) {
+        if (resolved || !queue[index]) return;
+        markForReview();
+        showFeedback(
+          "info",
+          skipped ? "Übersprungen. Musterlösung:" : "Musterlösung:",
+          queue[index].answers[0]
+        );
+        finishCard();
+      }
+
+      $("solution").addEventListener("click", () => reveal(false));
+      $("skip").addEventListener("click", () => reveal(true));
+      $("selectAll").addEventListener("click", () => changeSelection(units.map((_, i) => i)));
+      $("selectNone").addEventListener("click", () => changeSelection([]));
+      $("start").addEventListener("click", () => startRound());
+      $("roundReview").addEventListener("click", () => startRound(cards.filter(card => retry.has(card.id))));
+
+      $("choose").addEventListener("click", () => {
+        $("selection").open = true;
+        $("selection").querySelector("summary").focus();
+      });
+
+      for (const radio of document.querySelectorAll('input[name="mode"]')) {
+        radio.addEventListener("change", () => {
+          state.mode = radio.value;
+          save();
+          renderSelection();
+        });
+      }
+
+      $("clearLog").addEventListener("click", () => {
+        if (!confirm("Fehlerliste und bisherige Fehlversuche wirklich löschen?")) return;
+        state.log = {};
+        save();
+        renderStats();
+      });
+
+      $("reset").addEventListener("click", () => {
+        if (!confirm("Den gesamten Lernstand einschließlich Auszeichnungen und Fehlerliste zurücksetzen?")) return;
+        state = defaults();
+        $("reset").closest("details").open = false;
+        save();
+        renderStats();
+        startRound();
+      });
+
+      save();
+      renderStats();
+      startRound(pool(), false);
+      $("trainer").hidden = false;
+
+      if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("Offline-Modus konnte nicht eingerichtet werden.", error);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
